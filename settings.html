@@ -122,7 +122,7 @@
   <h2 id="host-h">This browser</h2>
   <p class="help">Settings of the browser port that the original had no equivalent for. They are kept in this browser,
   apart from the game's files. The game page's URL parameters (<code>?scale=</code>, <code>?scaling=</code>, <code>?smooth=</code>,
-  <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>) still override them.</p>
+  <code>?sound=</code>, <code>?audioLatency=</code>, <code>?mouse=</code>, <code>?lowlatency=</code>) still override them.</p>
   <div class="grid">
     <!-- Picture size: not on a phone, where the picture always fits the screen (play.js layoutCanvas); its value is kept -->
     <label for="scale" class="desk-only">Picture size</label>
@@ -147,6 +147,8 @@
       <span class="muted">(on top of the game's own BGM and effects volumes)</span></span>
     <label for="audioLatency">Audio latency</label>
     <span><input type="number" id="audioLatency" min="10" max="500" step="5"> ms <span class="muted">(how far the sound plays behind the game; raise it if sounds click or lose their start)</span></span>
+    <label for="lowLatency">Low latency</label>
+    <span><label class="check"><input type="checkbox" id="lowLatency"> Show frames without waiting for the page</label> <span class="muted">(off by default; where the browser supports it the picture reaches the screen a frame or two sooner, and it may tear)</span></span>
     <label for="mouse" class="desk-only">Mouse controls</label>
     <span class="desk-only"><label class="check"><input type="checkbox" id="mouse"> Use mouse in menus</label> <span class="muted">(off by default; wheel moves, left click A, right click B, middle click C)</span></span>
   </div>
@@ -175,8 +177,10 @@
     <button type="button" id="export" class="secondary">Export settings (zip)</button>
     <label class="filebtn secondary">Import settings (zip)&hellip;<input id="import" type="file" accept=".zip,application/zip"></label>
   </div>
-  <p class="help">The zip holds <code>ReACT/app.cfg</code>, <code>ReACT/cfg.cfg</code> and <code>mbr-settings.json</code>
-  (this browser's settings). Importing replaces those files; <code>cfg.cfg</code> carries your progress with it.</p>
+  <p class="help">The zip holds <code>ReACT/app.cfg</code>, <code>ReACT/cfg.cfg</code>, your saved replays
+  (<code>ReACT/replay/*.rpd</code>) and <code>mbr-settings.json</code> (this browser's settings). Importing replaces
+  those files; <code>cfg.cfg</code> carries your progress with it, and a replay in the zip replaces the one in the
+  same slot (other replays are kept).</p>
 </section>
 </form>
 </main>

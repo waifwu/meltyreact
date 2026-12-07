@@ -1543,11 +1543,11 @@ async function main() {
   if (params.get('pace')) env.MBR_PACE = params.get('pace');
   if (params.get('slice') === '0') env.MBR_THREAD_SLICE = '0'; // the battle loader in one piece per step, as before
   if (params.get('sound')) env.MBR_SOUND = params.get('sound') === '0' ? '0' : '1';
-  // ?lowlatency=1: ask the browser for a canvas it shows without waiting for the page's own
+  // Low latency (Settings, or ?lowlatency=1|0, which wins: prefs.env above carries it as
+  // MBR_LOW_LATENCY): ask the browser for a canvas it shows without waiting for the page's own
   // compositing (host_web.c, `desynchronized`). A hint: Chrome grants it on some systems (the
   // picture may then tear), elsewhere it changes nothing; host.lowLatency says which once the
   // game has started, and the console has the line.
-  if (params.get('lowlatency') === '1') env.MBR_LOW_LATENCY = '1';
 
   const host = makeHost(fs, cfg);
   // Saves are written a quarter of a second behind (lib/vfs.js autoFlushMs). Write what is

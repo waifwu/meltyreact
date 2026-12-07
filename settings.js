@@ -21,13 +21,14 @@ import {
   parseAppCfg, buildAppCfg, portStartAppCfg, decodeCfgCfg, encodeCfgCfg, firstStartCfgBody, readCfgFields, newSeed,
 } from './lib/gamecfg.js';
 import {
-  HOST_DEFAULTS, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning,
+  HOST_DEFAULTS, defaultHostSettings, loadHostSettings, saveHostSettings, normalizeHostSettings, gameIsRunning, REPLAY_NAME,
   settingsZipFiles, parseSettingsZip,
 } from './lib/settings-store.js';
 
 const $ = (id) => document.getElementById(id);
 const APP = 'C:\\ReACT\\app.cfg';
 const CFG = 'C:\\ReACT\\cfg.cfg';
+const REPLAY_DIR = 'C:\\ReACT\\replay';
 
 // Over the game (?embedded=1): the game page shows this page in a popup over the running game
 // (lib/controls-host.js openPage). The game reads these settings only when it starts, and a
@@ -131,7 +132,7 @@ function readForm() {
     host: normalizeHostSettings({
       scale: $('scale').value, scaling: $('scaling').value, sound: $('sound').checked,
       volume: Number($('volume').value) / 100, audioLatency: Number($('audioLatency').value), gameSpeed: Number($('gameSpeed').value),
-      screenMode: radio('screenMode'), mouse: $('mouse').checked,
+      screenMode: radio('screenMode'), mouse: $('mouse').checked, lowLatency: $('lowLatency').checked,
     }),
   };
 }
@@ -151,6 +152,7 @@ function writeForm(s) {
     $('audioLatency').value = String(h.audioLatency);
     $('gameSpeed').value = String(h.gameSpeed);
     $('mouse').checked = !!h.mouse;
+    $('lowLatency').checked = !!h.lowLatency;
   }
   updateDirty();
 }
@@ -274,16 +276,26 @@ async function save() {
 async function reset() {
   const bytes = portStartAppCfg(); // the port's first start: 32-bit colour and textures, windowed
   await withUserFs((fs) => writeGameFiles(fs, bytes));
-  saveHostSettings(HOST_DEFAULTS);
+  saveHostSettings(defaultHostSettings()); // this device's defaults: a phone's differ from a desktop's
   if (embedded) { restartGame('Defaults restored.'); return; }
   await load();
   setMessage('Defaults restored and saved. cfg.cfg (in-game options, keys, progress) was kept.', 'ok');
 }
 
+// The files of the settings zip, by their path under ReACT/: app.cfg, cfg.cfg and the replays
+// the game has saved in this browser (replay/*.rpd of the user area; cfg.cfg holds the
+// progress, but a replay is a file of its own and was left out of the backup).
 async function currentFiles() {
   return withUserFs(async (fs) => {
     const a = await readFile(fs, APP), c = await readFile(fs, CFG);
-    return { 'app.cfg': a ? a.data : null, 'cfg.cfg': c ? c.data : null };
+    const out = { 'app.cfg': a ? a.data : null, 'cfg.cfg': c ? c.data : null };
+    let entries = [];
+    try { entries = fs.list(REPLAY_DIR); } catch { /* no replay folder */ }
+    for (const e of entries) {
+      if (e.isDir || e.area !== 'user' || !REPLAY_NAME.test(e.name)) continue;
+      out[`replay/${e.name}`] = await fs.readAt(`${REPLAY_DIR}\\${e.name}`, 0, e.size);
+    }
+    return out;
   });
 }
 
@@ -297,14 +309,15 @@ async function importZip(bytes) {
   if (names.length) {
     await withUserFs(async (fs) => {
       needStorage(fs);
-      for (const n of names) fs.writeFile(`C:\\ReACT\\${n}`, z.files[n]);
+      for (const n of names) fs.writeFile(`C:\\ReACT\\${n.replace('/', '\\')}`, z.files[n]); // 'replay/NAME.rpd': the folder is there from the mount
       if (z.files['app.cfg'] && !fs.exists(CFG)) fs.writeFile(CFG, encodeCfgCfg(firstStartCfgBody(), newSeed()));
       await fs.flush();
     });
   }
   if (z.host) saveHostSettings(z.host);
   await load();
-  return [...names, ...(z.host ? ['mbr-settings.json'] : [])];
+  const replays = names.filter((n) => n.startsWith('replay/')).length;
+  return [...names.filter((n) => !n.startsWith('replay/')), ...(replays ? [`${replays} replay file${replays === 1 ? '' : 's'}`] : []), ...(z.host ? ['mbr-settings.json'] : [])];
 }
 
 function confirmDialog(text, okLabel) {

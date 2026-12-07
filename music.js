@@ -79,7 +79,7 @@ function archive(f) {
 }
 
 async function loadTracks() {
-  const resp = await fetch(manifestUrl, { cache: 'no-store' });
+  const resp = await fetch(manifestUrl, { cache: 'no-cache' }); // kept and revalidated, as lib/vfs.js does
   if (!resp.ok) throw new Error(`cannot read the bundle's file list (HTTP ${resp.status})`);
   const files = (await resp.json()).files || [];
   const seen = new Set();
