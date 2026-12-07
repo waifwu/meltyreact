@@ -105,9 +105,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // The notice goes where the page's messages go and can be dismissed; an error report stays.
 const STORAGE_NOTICES = {
   unavailable: 'This window gives the game no storage, so progress, settings and replays last only until the page is closed or reloaded. A normal (not private) window, opened from https or from localhost, keeps them.',
-  'flush-failed': 'Your progress could not be written to this browser\u2019s storage. The game keeps trying; if this stays, the device may be out of free space.',
 };
 
+// A failed write names the browser's error on the page (lib/vfs.js: "flush failed: name: message"),
+// so that a player can report it; only a quota error blames the device's free space.
 function storageNotices() {
   let failing = false; // one notice for a run of failed writes, however many retries
   const hide = () => {
@@ -133,7 +134,16 @@ function storageNotices() {
   return (kind, detail) => {
     if (kind === 'flush-ok') { failing = false; hide(); return; }
     console.warn(`[play] storage: ${detail}`);
-    if (kind === 'flush-failed') { if (failing) return; failing = true; }
+    if (kind === 'flush-failed') {
+      if (failing) return;
+      failing = true;
+      const error = String(detail || '').replace(/^flush failed: /, '');
+      const text = /QuotaExceededError/.test(error)
+        ? `Your progress could not be written: this browser has no storage left for this site (${error}). The game keeps trying; free some space on the device.`
+        : `Your progress could not be written to this browser\u2019s storage (${error}). The game keeps trying.`;
+      notice(text);
+      return;
+    }
     if (STORAGE_NOTICES[kind]) notice(STORAGE_NOTICES[kind]);
   };
 }

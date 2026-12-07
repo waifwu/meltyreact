@@ -55,34 +55,42 @@
      the game from its menu (Exit Game) */
   #screen { display: grid; }
   #screen > * { grid-area: 1 / 1; }
-  /* a size container: the canvas gives it its size, and its children size themselves by it (cqi) */
-  #ending { display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 0; min-height: 0; padding: 4%; text-align: center; container-type: size;
+  /* an inline-size container: the canvas gives it its size, and its children size themselves by it (cqi) */
+  #ending { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    align-self: stretch; justify-self: stretch; min-width: 0; min-height: 0; padding: 4%; text-align: center;
+    container-type: inline-size;
     background:
       radial-gradient(ellipse 70% 55% at 50% 42%, rgb(170 16 38 / .55), transparent 72%),
       linear-gradient(116deg, transparent 0 34%, rgb(255 170 180 / .06) 44%, transparent 54%), #080102;
     box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 0 0 2px #000, 0 10px 40px rgb(0 0 0 / .65);
     animation: mb-ending .9s ease-out both; }
-  .ending-title { margin: 0; font: italic 700 7.5cqi/1.1 var(--mb-serif); color: #fff;
+  .ending-title { margin: 0; font-family: var(--mb-serif); font-style: italic; font-weight: 700;
+    font-size: clamp(1.6rem, 7.5cqi, 3.8rem); line-height: 1.1; color: #fff;
     text-shadow: 0 0 16px var(--mb-glow), 0 0 5px var(--mb-glow), 0 3px 0 #000; }
-  .ending-game { display: flex; align-items: center; gap: 1.6cqi; margin: 2.6cqi 0 0; font: 400 3.4cqi/1 var(--mb-sans);
+  .ending-game { display: flex; align-items: center; gap: 1.6cqi; margin: 2.6cqi 0 0;
+    font-family: var(--mb-sans); font-weight: 400; font-size: clamp(.75rem, 3.4cqi, 1.85rem); line-height: 1;
     font-stretch: condensed; letter-spacing: .3em; color: var(--mb-ink); text-shadow: 0 0 4px #000; }
   .ending-game::before, .ending-game::after { content: ""; width: 8cqi; height: 1px; background: var(--mb-ink); }
   .ending-sub { font-weight: 600; letter-spacing: .35em; color: #ffb3bd; }
-  #play-again { margin-top: 6cqi; padding: .35em 1.6em .4em; font: italic 3.4cqi/1.2 var(--mb-serif); color: #fff; cursor: pointer;
+  #play-again { margin-top: 6cqi; padding: .35em 1.6em .4em;
+    font-family: var(--mb-serif); font-style: italic; font-size: clamp(.9rem, 3.4cqi, 2rem); line-height: 1.2;
+    color: #fff; cursor: pointer;
     background: linear-gradient(90deg, rgb(160 12 32 / .7), rgb(12 2 4 / .95) 80%); border: 2px solid var(--mb-edge);
     border-radius: 6px; box-shadow: 0 0 0 1px #000; text-shadow: 0 1px 0 #000; transition: text-shadow .12s, background-color .12s; }
   #play-again:hover, #play-again:focus-visible { outline: none; text-shadow: 0 0 8px var(--mb-glow), 0 0 2px #000;
     background: linear-gradient(90deg, rgb(190 16 40 / .9), rgb(12 2 4 / .95) 80%); }
-  .ending-note { margin: 3cqi 0 0; font: italic 2.3cqi/1.3 var(--mb-serif); color: var(--mb-dim); }
+  .ending-note { margin: 3cqi 0 0; font-family: var(--mb-serif); font-style: italic;
+    font-size: clamp(.75rem, 2.3cqi, 1.6rem); line-height: 1.3; color: var(--mb-dim); }
   @keyframes mb-ending { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #ending { animation: none; } }
 
   /* the loading screen of a start (lib/loading-screen.js): in the canvas's place from the first
-     paint until the game has read what its title screen needs, then it fades out */
-  #loading { display: flex; flex-direction: column; align-items: center; justify-content: center;
+     paint until the game has read what its title screen needs, then it fades out.
+     position + z-index keep the overlay composited above the WebGL2 canvas on iOS WebKit;
+     inline-size containment and longhand font-size avoid container collapse and font-shorthand cqi quirks. */
+  #loading { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
     align-self: stretch; justify-self: stretch; min-width: 0; min-height: 0; padding: 4%; text-align: center;
-    container-type: size;
+    container-type: inline-size;
     background:
       radial-gradient(ellipse 70% 55% at 50% 42%, rgb(170 16 38 / .55), transparent 72%),
       linear-gradient(116deg, transparent 0 34%, rgb(255 170 180 / .06) 44%, transparent 54%), #080102;
@@ -96,8 +104,10 @@
     background: linear-gradient(90deg, transparent, var(--bar, #e0283f), #ff9aa8, var(--bar, #e0283f), transparent);
     box-shadow: 0 0 10px var(--mb-glow); animation: mb-loading 1.4s ease-in-out infinite; }
   @keyframes mb-loading { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-  .loading-step { margin: 3.4cqi 0 0; font: italic 3cqi/1.3 var(--mb-serif); color: var(--mb-ink); text-shadow: 0 1px 0 #000; }
-  .loading-bytes { margin: 1.2cqi 0 0; min-height: 1.3em; font: 2.2cqi/1.3 var(--mb-mono); color: var(--mb-dim);
+  .loading-step { margin: 3.4cqi 0 0; font-family: var(--mb-serif); font-style: italic;
+    font-size: clamp(.8rem, 3cqi, 1.9rem); line-height: 1.3; color: var(--mb-ink); text-shadow: 0 1px 0 #000; }
+  .loading-bytes { margin: 1.2cqi 0 0; min-height: 1.3em; font-family: var(--mb-mono);
+    font-size: clamp(.75rem, 2.2cqi, 1.5rem); line-height: 1.3; color: var(--mb-dim);
     font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) {
     .loading-bar > span { animation: none; width: 100%; opacity: .55; }
