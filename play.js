@@ -1274,7 +1274,6 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
     if (landscape && !wasLandscape) {
       wasLandscape = true;
       userDeclinedFs = false;
-      window.scrollTo(0, 1);
       if (navigator.userActivation && navigator.userActivation.isActive) tryEnterLandscapeFs(null);
     } else if (!landscape && wasLandscape) {
       wasLandscape = false;
@@ -1312,6 +1311,24 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   window.addEventListener('orientationchange', () => setTimeout(syncLandscapeFs, 80));
   syncFullscreenBtn();
   syncLandscapeFs();
+
+  // In the phone layout the page itself never scrolls: #stage fills the screen and holds the
+  // picture, the bar and the controls, and a scroll of the page moves all three up together, the
+  // top of the game cut off, as in ActCadenza issue #1 (IMG_2130). Where the page has no room to
+  // scroll, iOS puts a scroll back by itself (in the iOS 18.5 simulator, within 150 ms); but a
+  // home-screen app once came back from a relaunch with its layout viewport shorter than the page
+  // (381 px under 428), which leaves room. Whatever scrolls the page, it goes back at once.
+  // (The page used to scroll itself by 1 px on turning to landscape, for browsers that hid their
+  // bars for that; none does now, and this would undo it.)
+  const unscroll = () => {
+    if (!document.body.classList.contains('mobile')) return;
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    const stage = $('stage');
+    if (stage && (stage.scrollTop || stage.scrollLeft)) { stage.scrollTop = 0; stage.scrollLeft = 0; }
+  };
+  window.addEventListener('scroll', unscroll, { passive: true });
+  if ($('stage')) $('stage').addEventListener('scroll', unscroll, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', unscroll, { passive: true });
 
   // Touch preferences controls inside the Menu drawer
   const modeBtns = drawer ? [...drawer.querySelectorAll('[data-tc-mode]')] : [];
