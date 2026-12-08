@@ -687,7 +687,13 @@ async function prefetchNextScreens(fs, host, list) {
 //   stageMusic  prefetch.json and, for stages not in it, what this browser has seen
 //               (localStorage): the game reads a stage's data from react/02.p seconds before
 //               it maps that stage's music, and a stage always has the same music
+// The stage's music is fetched with the first piece of the rest behind it (MUSIC_FILL). Half a
+// second after mapping a track the game needs bytes past its head (hle_kernel32.c view_need),
+// and the rest comes in pieces of 1 MiB (hle_file_web.c) with 1 MiB of read-ahead on the same
+// wait: on a phone's connection (150 ms, 10 Mbit/s) that came too late, and the fight stood still
+// for 0.7 s two seconds after it began, while the round was being announced (ActCadenza issue #1).
 const MUSIC_HEAD = 256 << 10; // what the game waits for of a large track (VIEW_HEAD)
+const MUSIC_FILL = 1 << 20; // the first piece of a track's fill
 const STAGE_FILE = 'react/02.p', MUSIC_FILES = ['react/10.p', 'meltyblood/data00.p'];
 const STAGE_MUSIC_KEY = 'mbr.stageMusic.v1';
 function musicAhead(fs, host, list) {
@@ -714,7 +720,7 @@ function musicAhead(fs, host, list) {
         stageBase = position;
         stage = `${file}@${position}`;
         const m = known[stage];
-        if (m) ahead(m[0], m[1], MUSIC_HEAD);
+        if (m) ahead(m[0], m[1], MUSIC_HEAD + MUSIC_FILL);
       }
       stageAt = now;
     } else if (stage && n === MUSIC_HEAD && MUSIC_FILES.includes(file) && now - stageAt < 120000) {
@@ -1560,6 +1566,14 @@ async function main() {
   // game has started, and the console has the line.
 
   const host = makeHost(fs, cfg);
+  // The browser can take the page's WebGL context away (iOS does when memory runs short, and
+  // after a GPU reset): the canvas then shows nothing while the game goes on, a black screen
+  // with the frame rate as before. The game cannot build its textures again, so the page says
+  // what happened instead (ActCadenza issue #1: a fight that went black at 59.5 fps).
+  $('canvas').addEventListener('webglcontextlost', () => {
+    console.error('[play] the WebGL context was lost');
+    show('error', 'The browser took the game\'s graphics away (the WebGL context was lost; on a phone this is usually a lack of memory). The game cannot get them back: reload the page to go on, after closing other tabs and apps.');
+  }, { once: true });
   // Saves are written a quarter of a second behind (lib/vfs.js autoFlushMs). Write what is
   // waiting at once when the page is hidden or left: a phone's browser may never run that timer
   // again. Only what the game changed is written. Not on the way to a restart from Settings
