@@ -1320,8 +1320,14 @@ function wireMobileUi({ touch, pages, fullscreen, pause, gamePaused = () => null
   // (381 px under 428), which leaves room. Whatever scrolls the page, it goes back at once.
   // (The page used to scroll itself by 1 px on turning to landscape, for browsers that hid their
   // bars for that; none does now, and this would undo it.)
+  // Not while the page is zoomed in: iOS zooms it on a quick double tap of a button, whatever the
+  // page asks, and then window.scrollX and scrollY say where the zoom looks. Put back to 0, iOS
+  // moved them back at once, and the two went on, the view flicking between two places at every
+  // frame (iOS 18.5 simulator) until the zoom was pinched away.
   const unscroll = () => {
     if (!document.body.classList.contains('mobile')) return;
+    const vv = window.visualViewport;
+    if (vv && Math.abs(vv.scale - 1) > 0.01) return;
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
     const stage = $('stage');
     if (stage && (stage.scrollTop || stage.scrollLeft)) { stage.scrollTop = 0; stage.scrollLeft = 0; }
